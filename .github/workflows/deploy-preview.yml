@@ -7,20 +7,41 @@ on:
     branches: [main]
 
 jobs:
-  preview-check:
+  build-preview:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@v3
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v4
         with:
           python-version: "3.12"
-
+      - name: Cache pip
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: pip-cache
       - name: Install dependencies
         run: pip install pytest
 
-      - name: Run validation
+  preview-check:
+    needs: build-preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: preview-report
+          path: README.md
+      - name: Notify preview
+        run: echo "Checking ${{ github.event.head_commit.message }}"
+
+  lint-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Run tests
         run: pytest tests/ -v
